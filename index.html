@@ -4,13 +4,13 @@
 :root{color-scheme:dark;--bg:#071529;--panel:#102943;--line:#2c5274;--blue:#78d9ff;--gold:#efcb80;--muted:#a8c3d6}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 15% 0,#16486b 0%,#071529 62%);color:#f3f8fc;min-height:100vh}main{max-width:1080px;padding:32px 18px 65px;margin:auto}h1{font-size:clamp(30px,5vw,48px);color:var(--gold);margin:4px 0}h2{margin:0 0 12px;font-size:21px}header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}.kicker{font-size:12px;letter-spacing:.16em;color:var(--blue);font-weight:800}p,.small{color:var(--muted)}.panel,.stat{background:linear-gradient(145deg,#10314e,#0c2239);border:1px solid var(--line);border-radius:17px;padding:21px;margin-bottom:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{margin:0}.stat strong{display:block;font-size:27px;color:#fff}.stat span{font-size:12px;color:var(--muted)}input,select,textarea{background:#081b2e;color:#fff;border:1px solid #5683a1;border-radius:9px;padding:11px 12px;font:inherit;max-width:100%;width:100%}textarea{resize:vertical;min-height:75px}button{border:1px solid var(--gold);border-radius:10px;background:#d3a957;color:#09192b;padding:10px 17px;font:inherit;font-weight:700;cursor:pointer}button.secondary{background:transparent;color:var(--gold)}button:disabled{opacity:.55;cursor:not-allowed}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.formgrid>div{display:flex;flex-direction:column;gap:5px}label{font-size:13px;color:var(--blue)}.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.badges{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5c819b;color:var(--blue);border-radius:30px;padding:4px 10px;font-size:12px}table{border-collapse:collapse;width:100%;min-width:520px}th,td{text-align:left;border-bottom:1px solid #234462;padding:10px}th{color:var(--blue);font-size:12px}th:last-child,td:last-child{text-align:right}.scroll{overflow-x:auto}#alert{color:var(--gold);min-height:22px;margin:10px 0}.hidden{display:none!important}footer{font-size:12px;color:var(--muted);margin-top:30px}code{color:var(--gold)}@media(max-width:620px){.formgrid,.stats{grid-template-columns:1fr}main{padding-top:20px}}
 .tabbar{display:flex;gap:8px;margin:18px 0}.tab{background:transparent;color:var(--blue);border:1px solid var(--line);font-size:14px}.tab.active{background:#234f6a;color:white;border-color:var(--blue)}.small{line-height:1.55}.scroll input[type=checkbox]{width:auto;accent-color:#e4c078;transform:scale(1.2)}.scroll select{min-width:76px;padding:8px}.scroll td{vertical-align:middle}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #78d9ff;outline-offset:2px}
 
-/* MWS mobile-first improvements. The roster remains horizontally scrollable;
-   only the Super Admin table becomes accessible full-width player cards. */
+/* MWS v5: compact mobile member cards, true HTML labels, desktop table retained. */
 .admin-table td:first-child{font-weight:750}
 .admin-table td:last-child{text-align:right}
 .admin-table td{overflow-wrap:anywhere}
 .admin-table select{width:100%;min-width:76px}
 .admin-table .pill{white-space:normal;display:inline-block}
+.admin-mobile-label{display:none}
 @media (max-width:700px){
   main{padding:18px 14px 52px;width:100%;max-width:100%}
   body{font-size:16px}
@@ -31,24 +31,26 @@
   .admin-scroll{overflow:visible}
   .admin-table{display:block;min-width:0;width:100%}
   .admin-table thead{display:none}
-  .admin-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%}
-  .admin-table tr.admin-account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px 12px;width:100%;min-width:0;padding:16px;border-radius:15px;border:1px solid var(--line);background:rgba(5,19,37,.55)}
-  .admin-table tr.admin-account>td{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:0;border:0;text-align:left;font-size:16px}
-  .admin-table tr.admin-account>td::before{content:attr(data-label);font-size:13px;line-height:1.3;font-weight:700;color:var(--blue)}
-  .admin-table tr.admin-account>td:nth-child(1){grid-column:1/-1;font-size:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-  .admin-table tr.admin-account>td:nth-child(1)::before{font-size:12px}
-  .admin-table tr.admin-account>td:nth-child(3) select{min-width:0;width:100%;height:46px;font-size:16px}
-  .admin-table tr.admin-account>td:nth-child(4),.admin-table tr.admin-account>td:nth-child(5){align-items:flex-start}
-  .admin-table tr.admin-account input[type=checkbox]{width:24px;height:24px;min-height:24px;margin:5px 0 0;transform:none;accent-color:var(--gold)}
+  .admin-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%}
+  .admin-table tr.admin-account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:12px;width:100%;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(5,19,37,.55)}
+  .admin-table tr.admin-account>td{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;padding:0;border:0;text-align:left;font-size:15px;overflow-wrap:anywhere}
+  .admin-table .admin-mobile-label{display:block;color:var(--blue);font-size:12px;line-height:1.35;font-weight:650}
+  .admin-table tr.admin-account>td:nth-child(1){grid-column:1/-1;font-size:19px;padding-bottom:9px;border-bottom:1px solid var(--line);font-weight:800}
+  .admin-table tr.admin-account>td:nth-child(1) .admin-mobile-label{display:none}
+  .admin-table tr.admin-account>td:nth-child(3) select{min-width:0;width:100%;height:44px;padding:8px;font-size:16px}
+  .admin-table tr.admin-account>td:nth-child(4),.admin-table tr.admin-account>td:nth-child(5){flex-direction:row;align-items:center;justify-content:space-between;gap:6px;min-height:40px}
+  .admin-table tr.admin-account>td:nth-child(4) .admin-mobile-label,.admin-table tr.admin-account>td:nth-child(5) .admin-mobile-label{flex:1;min-width:0}
+  .admin-table tr.admin-account input[type=checkbox]{width:23px;height:23px;min-height:23px;margin:0;transform:none;accent-color:var(--gold);flex-shrink:0}
   .admin-table tr.admin-account>td:nth-child(6){grid-column:1/-1}
-  .admin-table tr.admin-account>td:nth-child(6) button{width:100%;height:46px}
+  .admin-table tr.admin-account>td:nth-child(6) .admin-mobile-label{display:none}
+  .admin-table tr.admin-account>td:nth-child(6) button{width:100%;height:44px}
   .admin-table tr.admin-account>td:nth-child(6) .pill{align-self:flex-start}
   .admin-table tr:not(.admin-account) td{display:block;white-space:normal}
 }
 @media(max-width:360px){
   main{padding-inline:10px}
   .panel{padding:12px}
-  .admin-table tr.admin-account{padding:12px;gap:12px 8px}
+  .admin-table tr.admin-account{padding:11px;gap:10px 8px}
 }
 </style></head><body><main>
 <header><div class="kicker">🐺 SERVER 324 · MIGHTY WOLVES</div><div class="bar"><div><h1>Alliance Dashboard</h1><p>One pack. One team. Private by design.</p></div><div id="userbar" class="hidden"><span id="username" class="pill"></span> <button id="logout" class="secondary">Sign out</button></div></div><div id="alert" role="status" aria-live="polite"></div></header>
