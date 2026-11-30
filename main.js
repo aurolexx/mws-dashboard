@@ -26,30 +26,99 @@ function renderRoster() { const term=$('filter').value.toLowerCase().trim(); con
 async function loadRoster() { const {data,error}=await client.from('member_stats').select('player_name,might,sanctuary_level,updated_at').order('might',{ascending:false});if(error)throw error;roster=data||[];$('memberCount').textContent=numberFormat.format(roster.length);const might=roster.filter(x=>x.might!==null&&x.might!==undefined&&Number.isFinite(Number(x.might)));$('totalMight').textContent=might.length?short(might.reduce((s,x)=>s+Number(x.might),0)):'—';const levels=roster.filter(x=>x.sanctuary_level!==null&&x.sanctuary_level!==undefined&&Number.isFinite(Number(x.sanctuary_level)));$('avgLevel').textContent=levels.length?(levels.reduce((s,x)=>s+Number(x.sanctuary_level),0)/levels.length).toFixed(1):'—';const latest=roster.map(x=>x.updated_at).filter(Boolean).sort().at(-1);$('synced').textContent=latest?'Last import: '+new Date(latest).toLocaleString():'No tracker import yet';renderRoster(); }
 async function loadNotes() {const {data,error}=await client.from('leadership_notes').select('player_name,category,note,created_at').order('created_at',{ascending:false}).limit(75);if(error)throw error;const list=$('notes');list.replaceChildren();for(const n of data||[]){const p=document.createElement('p');const b=document.createElement('strong');b.textContent=`${n.player_name} · ${n.category} · `;p.append(b,document.createTextNode(`${n.note} (${new Date(n.created_at).toLocaleDateString()})`));list.append(p);}if(!data?.length)list.textContent='No private notes recorded yet.';}
 function selectRanks(selected) {const s=document.createElement('select');for(const r of ['R1','R2','R3','R4','R5']){const o=document.createElement('option');o.value=r;o.textContent=r;o.selected=r===selected;s.append(o);}return s;}
+function makeCheckboxCell(input, labelText) {
+  const td = document.createElement('td');
+  const label = document.createElement('label');
+  label.className = 'admin-check';
+  const text = document.createElement('span');
+  text.textContent = labelText;
+  label.append(input, text); // checkbox BEFORE text on mobile and desktop
+  td.append(label);
+  return td;
+}
+function addMobileLabel(td, labelText) {
+  const span = document.createElement('span');
+  span.className = 'admin-mobile-label';
+  span.textContent = labelText;
+  td.prepend(span);
+}
+function commandButton(label, className, handler) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try { await handler(); } catch (err) { flash(err.message || String(err)); }
+    finally { button.disabled = false; }
+  });
+  return button;
+}
+async function saveProfile(id, updates, message) {
+  const { data: result, error } = await client.from('profiles')
+    .update(updates).eq('id', id).select('id');
+  if (error) { flash('Could not update account: ' + error.message); return false; }
+  if (!result?.length) { flash('Nothing changed. Check Super Admin permissions.'); return false; }
+  await loadAdmin();
+  flash(message);
+  return true;
+}
 async function loadAdmin() {
-  const {data,error}=await client.from('profiles').select('id,player_name,role,approved,alliance_rank,requested_rank,created_at').order('created_at',{ascending:false});
-  if(error)throw error;
-  const body=$('applications');body.replaceChildren();
+  const {data,error} = await client.from('profiles')
+    .select('id,player_name,role,approved,alliance_rank,requested_rank,archived_at,created_at')
+    .order('created_at',{ascending:false});
+  if(error) throw error;
+  const body = $('applications');
+  const archiveBody = $('archivedApplications');
+  body.replaceChildren(); archiveBody.replaceChildren();
+  let archivedCount = 0;
   for(const p of data||[]) {
-    const tr=document.createElement('tr');cell(tr,p.player_name);cell(tr,p.requested_rank || '—');
-    const rank=selectRanks(p.alliance_rank);const rankCell=document.createElement('td');rankCell.append(rank);tr.append(rankCell);
-    const delegated=document.createElement('input');delegated.type='checkbox';delegated.checked=p.role==='admin';delegated.disabled=p.role==='super_admin';delegated.setAttribute('aria-label','Delegated admin access');const delegatedTd=document.createElement('td');delegatedTd.append(delegated);tr.append(delegatedTd);
-    const approved=document.createElement('input');approved.type='checkbox';approved.checked=p.approved;approved.setAttribute('aria-label','Approved account');const approvedTd=document.createElement('td');approvedTd.append(approved);tr.append(approvedTd);
-    const action=document.createElement('td');
-    if(p.role==='super_admin') {const label=document.createElement('span');label.className='pill';label.textContent='👑 Super Admin';action.append(label);rank.disabled=true;approved.disabled=true;}
-    else {const button=document.createElement('button');button.textContent='Save';button.className='secondary';button.addEventListener('click',async()=>{button.disabled=true;const updates={alliance_rank:rank.value,approved:approved.checked,role:roleFor(rank.value,delegated.checked)};const {error:err}=await client.from('profiles').update(updates).eq('id',p.id);button.disabled=false;flash(err?'Could not save: '+err.message:`Saved ${p.player_name}: ${updates.alliance_rank} · ${updates.role} · ${updates.approved?'approved':'pending'}`);if(!err)await loadAdmin();});action.append(button);}
-    tr.append(action);tr.className='admin-account';
-    // Real text labels (not CSS pseudo-content) remain visible on mobile browsers.
-    const labels=['Player','Requested','Verified rank','R3 Admin','Approved','Action'];
-    [...tr.children].forEach((td,index)=>{
-      td.dataset.label=labels[index];
-      const label=document.createElement('span');
-      label.className='admin-mobile-label';
-      label.textContent=labels[index];
-      td.prepend(label);
-    });
-    body.append(tr);
+    if(p.archived_at) {
+      archivedCount++;
+      const tr = document.createElement('tr');
+      tr.className = 'archived-account';
+      cell(tr,p.player_name);
+      cell(tr,p.alliance_rank);
+      const action = document.createElement('td');
+      action.append(commandButton('Restore member','secondary',async()=>{
+        if(!window.confirm(`Restore ${p.player_name} to the member list? Their account will stay unapproved until you explicitly approve it.`)) return;
+        await saveProfile(p.id,{archived_at:null,role:'member',approved:false},`${p.player_name} restored. Account still needs approval.`);
+      }));
+      tr.append(action); archiveBody.append(tr);
+      continue;
+    }
+    const tr=document.createElement('tr'); tr.className='admin-account';
+    const nameCell=cell(tr,p.player_name);addMobileLabel(nameCell,'Player');
+    const requestedCell=cell(tr,p.requested_rank || '—');addMobileLabel(requestedCell,'Requested');
+    const rank=selectRanks(p.alliance_rank);
+    const rankCell=document.createElement('td');rankCell.append(rank);addMobileLabel(rankCell,'Verified rank');tr.append(rankCell);
+    const delegated=document.createElement('input'); delegated.type='checkbox';delegated.checked=p.role==='admin';
+    delegated.disabled=p.role==='super_admin';delegated.setAttribute('aria-label',`R3 Admin for ${p.player_name}`);
+    tr.append(makeCheckboxCell(delegated,'R3 Admin'));
+    const approved=document.createElement('input');approved.type='checkbox';approved.checked=p.approved;
+    approved.setAttribute('aria-label',`Approved access for ${p.player_name}`);
+    tr.append(makeCheckboxCell(approved,'Approved'));
+    const action=document.createElement('td');action.className='admin-actions';
+    if(p.role==='super_admin') {
+      const label=document.createElement('span'); label.className='pill';label.textContent='👑 Super Admin';
+      action.append(label); rank.disabled=true; approved.disabled=true; delegated.disabled=true;
+    } else {
+      action.append(commandButton('Save','secondary admin-save',async()=>{
+        const updates={alliance_rank:rank.value,approved:approved.checked,role:roleFor(rank.value,delegated.checked)};
+        await saveProfile(p.id,updates,`Saved ${p.player_name}: ${updates.alliance_rank} · ${updates.role} · ${updates.approved?'approved':'pending'}`);
+      }));
+      action.append(commandButton('Revoke access','outline-danger',async()=>{
+        if(!window.confirm(`Revoke dashboard access for ${p.player_name}?\n\nThey will lose access, but their profile and history will be kept. You can approve them again later.`)) return;
+        await saveProfile(p.id,{approved:false},`Access revoked for ${p.player_name}.`);
+      }));
+      action.append(commandButton('Remove member','danger',async()=>{
+        if(!window.confirm(`Remove ${p.player_name} from the active MWS dashboard?\n\nThis archives the profile and revokes access. It DOES NOT delete the Supabase Auth account or historical notes. You can restore the profile later.`)) return;
+        await saveProfile(p.id,{archived_at:new Date().toISOString(),approved:false,role:'member'},`${p.player_name} archived and access revoked.`);
+      }));
+    }
+    tr.append(action);body.append(tr);
   }
+  $('archivedSection').classList.toggle('hidden',archivedCount===0);
   if(!(data||[]).length){const tr=document.createElement('tr');const td=cell(tr,'No accounts found');td.colSpan=6;body.append(tr);}
 }
 async function refresh(){
@@ -58,9 +127,10 @@ async function refresh(){
   const {data:{session},error:sessionError}=await client.auth.getSession();if(current!==refreshIndex)return;
   if(sessionError){flash(sessionError.message);show('login');return;}
   if(!session){show('login');return;}
-  show('userbar');const {data,error}=await client.from('profiles').select('id,player_name,role,approved,alliance_rank,requested_rank').eq('id',session.user.id).single();if(current!==refreshIndex)return;
+  show('userbar');const {data,error}=await client.from('profiles').select('id,player_name,role,approved,alliance_rank,requested_rank,archived_at').eq('id',session.user.id).single();if(current!==refreshIndex)return;
   if(error||!data){show('pending');flash('Profile missing or inaccessible. Ask MWS Super Admin to check the database.');return;}
   profile=data;$('username').textContent=`${data.player_name} · ${data.alliance_rank} · ${data.role.replace('_',' ').toUpperCase()}`;
+  if(data.archived_at){show('pending');$('pendingRank').textContent='Archived – contact an MWS administrator';return;}
   if(!data.approved){show('pending');$('pendingRank').textContent=data.requested_rank||'not specified';return;}
   show('dashboard');flash('');
   try {await loadRoster();if(current!==refreshIndex)return;if(isStaff(data.role)){show('staff');await loadNotes();}if(isSuper(data.role)){show('admin');await loadAdmin();}}
