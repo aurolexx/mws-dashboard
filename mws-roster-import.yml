@@ -1,0 +1,36 @@
+name: MWS Tracker - roster import (03:50 Sweden)
+
+on:
+  schedule:
+    - cron: "50 3 * * *"
+      timezone: "Europe/Stockholm"
+  workflow_dispatch:
+    inputs:
+      apply_changes:
+        description: 'Write to Supabase? Leave unchecked for a safe preview.'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  roster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and validate MWS roster
+        env:
+          LAST_ASYLUM_API_KEY: ${{ secrets.LAST_ASYLUM_API_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          APPLY_CHANGES: ${{ inputs.apply_changes }}
+        run: |
+          # Scheduled runs use PREVIEW mode until the first manual write is validated.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$APPLY_CHANGES" = "true" ]; then
+            python3 scripts/import_mws_tracker.py --apply
+          else
+            python3 scripts/import_mws_tracker.py
+          fi
