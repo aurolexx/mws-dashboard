@@ -3,6 +3,58 @@
 <style>
 :root{color-scheme:dark;--bg:#071529;--panel:#102943;--line:#2c5274;--blue:#78d9ff;--gold:#efcb80;--muted:#a8c3d6}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 15% 0,#16486b 0%,#071529 62%);color:#f3f8fc;min-height:100vh}main{max-width:1080px;padding:32px 18px 65px;margin:auto}h1{font-size:clamp(30px,5vw,48px);color:var(--gold);margin:4px 0}h2{margin:0 0 12px;font-size:21px}header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}.kicker{font-size:12px;letter-spacing:.16em;color:var(--blue);font-weight:800}p,.small{color:var(--muted)}.panel,.stat{background:linear-gradient(145deg,#10314e,#0c2239);border:1px solid var(--line);border-radius:17px;padding:21px;margin-bottom:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{margin:0}.stat strong{display:block;font-size:27px;color:#fff}.stat span{font-size:12px;color:var(--muted)}input,select,textarea{background:#081b2e;color:#fff;border:1px solid #5683a1;border-radius:9px;padding:11px 12px;font:inherit;max-width:100%;width:100%}textarea{resize:vertical;min-height:75px}button{border:1px solid var(--gold);border-radius:10px;background:#d3a957;color:#09192b;padding:10px 17px;font:inherit;font-weight:700;cursor:pointer}button.secondary{background:transparent;color:var(--gold)}button:disabled{opacity:.55;cursor:not-allowed}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.formgrid>div{display:flex;flex-direction:column;gap:5px}label{font-size:13px;color:var(--blue)}.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.badges{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5c819b;color:var(--blue);border-radius:30px;padding:4px 10px;font-size:12px}table{border-collapse:collapse;width:100%;min-width:520px}th,td{text-align:left;border-bottom:1px solid #234462;padding:10px}th{color:var(--blue);font-size:12px}th:last-child,td:last-child{text-align:right}.scroll{overflow-x:auto}#alert{color:var(--gold);min-height:22px;margin:10px 0}.hidden{display:none!important}footer{font-size:12px;color:var(--muted);margin-top:30px}code{color:var(--gold)}@media(max-width:620px){.formgrid,.stats{grid-template-columns:1fr}main{padding-top:20px}}
 .tabbar{display:flex;gap:8px;margin:18px 0}.tab{background:transparent;color:var(--blue);border:1px solid var(--line);font-size:14px}.tab.active{background:#234f6a;color:white;border-color:var(--blue)}.small{line-height:1.55}.scroll input[type=checkbox]{width:auto;accent-color:#e4c078;transform:scale(1.2)}.scroll select{min-width:76px;padding:8px}.scroll td{vertical-align:middle}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #78d9ff;outline-offset:2px}
+
+/* MWS v4: responsive mobile-first usability refinements */
+body{font-size:16px;line-height:1.55}
+main{width:100%}
+h1{line-height:1.14;letter-spacing:-.02em}
+.panel p{line-height:1.55}
+.stat span{font-size:14px}
+.stat strong{font-size:clamp(28px,4vw,36px)}
+label{font-size:14px;font-weight:650}
+input,select,textarea{font-size:16px;min-height:44px}
+button{min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#userbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#alert{line-height:1.5}
+#applications td[data-label]::before{display:none}
+@media (max-width:680px){
+ main{padding:22px 14px 42px}
+ header{padding-bottom:18px;margin-bottom:20px}
+ h1{font-size:clamp(29px,8vw,40px)}
+ h2{font-size:20px;line-height:1.25}
+ .kicker{font-size:11px}
+ .panel,.stat{padding:17px;border-radius:14px}
+ .stats,.formgrid{grid-template-columns:1fr;gap:10px}
+ .stats .stat{min-height:96px}
+ .bar{align-items:flex-start}
+ #userbar{width:100%;margin-top:5px}
+ #userbar .pill{max-width:100%;overflow-wrap:anywhere;font-size:12px;padding:8px 11px}
+ #logout{margin-left:auto}
+ #filter{max-width:none!important;width:100%}
+ #admin .scroll{overflow:visible}
+ #applications{min-width:0;width:100%;display:block}
+ #applications thead{display:none}
+ #applications tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+ #applications tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;background:#0a2139;border:1px solid #335c78;border-radius:15px;padding:16px;min-width:0}
+ #applications td{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-width:0;padding:0;text-align:left;border:0;gap:6px;overflow-wrap:anywhere}
+ #applications td[data-label]::before{content:attr(data-label);display:block;text-align:left;font-size:12px;color:var(--blue);font-weight:750;line-height:1.3}
+ #applications td:first-child{grid-column:1/-1;font-weight:750;font-size:18px;padding-bottom:10px;border-bottom:1px solid #31516d}
+ #applications td:first-child::before{font-size:11px}
+ #applications td:nth-child(3){grid-column:1/-1}
+ #applications td:nth-child(3) select{width:100%}
+ #applications td:nth-child(4),#applications td:nth-child(5){align-items:flex-start}
+ #applications td:nth-child(4) input,#applications td:nth-child(5) input{width:22px;height:22px;min-height:22px;transform:none;margin:5px 0 0}
+ #applications td:last-child{grid-column:1/-1}
+ #applications td:last-child button{width:100%;min-height:48px}
+ #applications td:last-child .pill{align-self:flex-start;padding:8px 12px}
+ #applications select{min-width:0;font-size:16px;padding:11px 12px}
+ #admin>p.small{font-size:13px}
+ #roster{font-size:14px}
+ #notes p{overflow-wrap:anywhere}
+ footer{font-size:13px;line-height:1.5}
+}
+@media(min-width:681px) and (max-width:850px){.panel{padding:17px}table{min-width:480px}}
 </style></head><body><main>
 <header><div class="kicker">🐺 SERVER 324 · MIGHTY WOLVES</div><div class="bar"><div><h1>Alliance Dashboard</h1><p>One pack. One team. Private by design.</p></div><div id="userbar" class="hidden"><span id="username" class="pill"></span> <button id="logout" class="secondary">Sign out</button></div></div><div id="alert" role="status" aria-live="polite"></div></header>
 <section id="setup" class="panel hidden"><h2>Setup required</h2><p>This website is not connected yet. The administrator must configure <code>site/config.js</code> and the Supabase database before sign-in can work.</p></section>

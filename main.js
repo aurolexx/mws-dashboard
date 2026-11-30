@@ -38,7 +38,11 @@ async function loadAdmin() {
     const action=document.createElement('td');
     if(p.role==='super_admin') {const label=document.createElement('span');label.className='pill';label.textContent='👑 Super Admin';action.append(label);rank.disabled=true;approved.disabled=true;}
     else {const button=document.createElement('button');button.textContent='Save';button.className='secondary';button.addEventListener('click',async()=>{button.disabled=true;const updates={alliance_rank:rank.value,approved:approved.checked,role:roleFor(rank.value,delegated.checked)};const {error:err}=await client.from('profiles').update(updates).eq('id',p.id);button.disabled=false;flash(err?'Could not save: '+err.message:`Saved ${p.player_name}: ${updates.alliance_rank} · ${updates.role} · ${updates.approved?'approved':'pending'}`);if(!err)await loadAdmin();});action.append(button);}
-    tr.append(action);body.append(tr);
+    tr.append(action);
+    // The same secure data and controls get readable labels in mobile card view.
+    const labels=['Player','Requested rank','Verified rank','R3 Admin','Approved','Action'];
+    [...tr.children].forEach((td,i)=>{ td.dataset.label=labels[i]; });
+    body.append(tr);
   }
   if(!(data||[]).length){const tr=document.createElement('tr');const td=cell(tr,'No accounts found');td.colSpan=6;body.append(tr);}
 }
