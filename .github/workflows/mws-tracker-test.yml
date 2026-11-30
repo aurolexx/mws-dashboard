@@ -1,0 +1,71 @@
+name: MWS Tracker API – safe connection test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-tracker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check alliance API without exposing credentials
+        env:
+          TRACKER_API_KEY: ${{ secrets.LAST_ASYLUM_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, sys
+
+          key = os.getenv('TRACKER_API_KEY', '').strip()
+          if not key:
+              sys.exit('Missing GitHub secret: LAST_ASYLUM_API_KEY')
+
+          url = 'https://api.lastasylumtracker.com/v1/alliances/67109523'
+          req = urllib.request.Request(url, headers={
+              'Authorization': 'Bearer ' + key,
+              'User-Agent': 'MWS-Dashboard-Connection-Test/1.0 (GitHub Actions)',
+              'Accept': 'application/json',
+          })
+          try:
+              with urllib.request.urlopen(req, timeout=35) as res:
+                  payload = json.load(res)
+          except urllib.error.HTTPError as error:
+              sys.exit('Tracker HTTP error: ' + str(error.code) + '. Check API key, alliance ID and provider status.')
+          except (urllib.error.URLError, TimeoutError, ValueError) as error:
+              sys.exit('Could not read tracker response: ' + type(error).__name__)
+
+          if not isinstance(payload, dict):
+              sys.exit('Unexpected tracker response type: ' + type(payload).__name__)
+
+          # Safe diagnostic: no bearer key, no raw JSON dump.
+          print('Connection OK (HTTP 200).')
+          print('Top-level JSON fields:', ', '.join(sorted(payload.keys())))
+          print('Cached:', payload.get('cached', 'unknown'))
+          print('Age in seconds:', payload.get('age_seconds', 'unknown'))
+          print('Refreshing:', payload.get('refreshing', 'unknown'))
+          print('Remaining quota:', (payload.get('quota') or {}).get('remaining', 'unknown') if isinstance(payload.get('quota'), dict) else 'unknown')
+          for key_name in ('alliance', 'data', 'result'):
+              obj = payload.get(key_name)
+              if isinstance(obj, dict):
+                  print(key_name + ' object fields:', ', '.join(sorted(obj.keys())))
+          def find_members(obj):
+              if isinstance(obj, dict):
+                  if isinstance(obj.get('members'), list):
+                      return obj['members']
+                  for v in obj.values():
+                      if isinstance(v, dict):
+                          found = find_members(v)
+                          if found is not None:
+                              return found
+              return None
+          members = find_members(payload)
+          if members is None:
+              print('Members list not found at known locations. Review field names above before building importer.')
+          else:
+              print('Member rows returned:', len(members))
+              if members and isinstance(members[0], dict):
+                  print('Member field names:', ', '.join(sorted(members[0].keys())))
+          print('No data was written to Supabase.')
+          PY
